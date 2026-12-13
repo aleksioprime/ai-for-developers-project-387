@@ -12,12 +12,12 @@ export function answer(task) {
     OPENCODE_DISABLE_AUTOUPDATE: "true",
     OPENCODE_DISABLE_DEFAULT_PLUGINS: "true",
   };
-  const config = join(home, "opencode.json");
+  const config = join(home, "model.json");
   try {
     for (const model of [
+      "opencode/big-pickle",
       "opencode/mimo-v2.6-flash-free",
       "opencode/nemotron-3.5-lightning-free",
-      "opencode/big-pickle",
     ]) {
       writeFileSync(
         config,
@@ -35,9 +35,11 @@ export function answer(task) {
         [
           "run",
           "--pure",
+          "--title",
+          "Calendar",
           "--print-logs",
           "--log-level",
-          "WARN",
+          "INFO",
           "--format",
           "json",
           "-m",
@@ -45,10 +47,9 @@ export function answer(task) {
           task,
         ],
         {
-          cwd: home,
           env: { ...env, OPENCODE_CONFIG: config },
           encoding: "utf8",
-          timeout: 80000,
+          timeout: model.endsWith("big-pickle") ? 160000 : 80000,
           maxBuffer: 4_000_000,
         },
       );
@@ -71,6 +72,7 @@ export function answer(task) {
         result.error?.code,
         events.find((e) => e.type === "error")?.error?.name,
         events.map((e) => e.type).slice(-8),
+        result.stderr?.match(/service=[a-z0-9.-]+/gi)?.slice(-6),
         result.stderr?.match(/(?:statusCode|status|code)[=: ]+\d{3}/gi)?.slice(-3),
       );
     }
