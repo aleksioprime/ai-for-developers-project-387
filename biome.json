@@ -1,6 +1,14 @@
 {
   "files": {
-    "includes": ["src/**", "tests/**", "e2e/**", "playwright.config.ts", "web/**", "!!web/sdk"]
+    "includes": [
+      "automation/**",
+      "src/**",
+      "tests/**",
+      "e2e/**",
+      "playwright.config.ts",
+      "web/**",
+      "!!web/sdk"
+    ]
   },
   "formatter": { "indentStyle": "space", "lineWidth": 100 }
 }
