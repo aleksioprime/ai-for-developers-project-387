@@ -7,3 +7,4 @@ test-results/
 playwright-report/
 .codex/config.toml
 .mcp.json
+accessibility-report.json

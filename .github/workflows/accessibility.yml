@@ -1,0 +1,53 @@
+name: Calendar accessibility
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: calendar-accessibility
+  cancel-in-progress: false
+jobs:
+  scan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run audit:ui
+      - uses: actions/upload-artifact@v4
+        with:
+          name: accessibility
+          path: accessibility-report.json
+          if-no-files-found: error
+          retention-days: 14
+  report:
+    needs: scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - uses: actions/download-artifact@v4
+        with:
+          name: accessibility
+      - run: bash automation/install.sh
+      - run: node automation/publish-report.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -11,7 +11,8 @@
     "check": "npm run check:contract && npm run lint && tsc && npm test && npm run build && npm run e2e",
     "generate": "tsp compile api/main.tsp --config tspconfig.yaml && openapi-ts -i ./api/openapi.json -o web/sdk --no-log-file",
     "e2e": "playwright test",
-    "check:contract": "npm run generate && git diff --exit-code -- api/openapi.json web/sdk && test -z \"$(git ls-files --others --exclude-standard -- api/openapi.json web/sdk)\""
+    "check:contract": "npm run generate && git diff --exit-code -- api/openapi.json web/sdk && test -z \"$(git ls-files --others --exclude-standard -- api/openapi.json web/sdk)\"",
+    "audit:ui": "npm run build && node automation/accessibility.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
@@ -22,6 +23,7 @@
     "@typespec/http": "1.19.0",
     "@typespec/openapi": "1.19.0",
     "@typespec/openapi3": "1.19.0",
+    "axe-core": "4.14.1",
     "typescript": "5.9.3",
     "vite": "8.4.2"
   },
