@@ -20,7 +20,8 @@ const id = event.issue?.number ?? event.pull_request?.number;
 const api = (path) => JSON.parse(gh("api", `repos/${repo}/${path}`));
 if (!command || process.env.GITHUB_TRIGGERING_ACTOR !== owner) process.exit(0);
 const issue = api(`issues/${id}`);
-if (issue.pull_request && !validPR(api(`pulls/${id}`), repo)) process.exit(0);
+const pr = issue.pull_request ? api(`pulls/${id}`) : null;
+if (issue.pull_request && (!pr || !validPR(pr, repo))) process.exit(0);
 const comments = JSON.parse(
   gh("api", "--paginate", "--slurp", `repos/${repo}/issues/${id}/comments?per_page=100`),
 ).flat();
@@ -35,6 +36,18 @@ const history = comments
   .slice(-10)
   .map((c) => [c.user.login, c.body.slice(0, 2200)]);
 const context = JSON.stringify({
+  ...(pr && {
+    head: pr.head.sha,
+    base: pr.base.sha,
+    file: event.comment?.path,
+    lineNumber: event.comment?.line,
+    reviewRules: readFileSync("REVIEW.md", "utf8"),
+    changes: api(`pulls/${id}/files?per_page=30`)
+      .map((f) => [f.filename, f.patch || "diff недоступен"])
+      .map((f) => JSON.stringify(f))
+      .join("\n")
+      .slice(0, 32000),
+  }),
   repo,
   id,
   title: issue.title,
@@ -73,7 +86,10 @@ if (/^to-(spec|tickets) /.test(command) && !issue.pull_request) {
           .join("\n")
       : "";
   try {
-    response = answer(`${task}\n${contextExtra}`);
+    const request = `${task}\n${contextExtra}`;
+    if (Buffer.byteLength(request) > 120000)
+      throw Error("Слишком большой diff. Разделите PR на небольшие части.");
+    response = answer(request);
   } catch (error) {
     if (!triage) throw error;
     const facts = [];
@@ -94,5 +110,8 @@ if (/^to-(spec|tickets) /.test(command) && !issue.pull_request) {
   }
 }
 const { model, reply } = response;
-const body = `${key}\n**${model}** · [Actions](${run}) · ${count + 1}/5\n\n${reply.slice(0, 12000)}`;
+const revision = pr
+  ? `\nПроверяемая версия ${pr.head.sha}.${api(`pulls/${id}`).head.sha === pr.head.sha ? "" : " Ветка уже изменилась. Повторите проверку."} Показаны первые 30 файлов, до 32 000 символов diff.`
+  : "";
+const body = `${key}\n**${model}** · [Actions](${run}) · ${count + 1}/5${revision}\n\n${reply.slice(0, 12000)}`;
 gh("issue", "comment", String(id), "--body", body);
