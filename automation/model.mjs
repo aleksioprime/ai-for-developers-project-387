@@ -14,7 +14,7 @@ export function answer(task) {
   };
   const config = join(home, "opencode.json");
   try {
-    for (const model of ["opencode/big-pickle", "opencode/deepseek-v4.1-flash-free"]) {
+    for (const model of ["opencode/deepseek-v4.1-flash-free", "opencode/big-pickle"]) {
       writeFileSync(
         config,
         JSON.stringify({ model, small_model: model, enabled_providers: ["opencode"] }),
