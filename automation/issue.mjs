@@ -113,5 +113,5 @@ const { model, reply } = response;
 const revision = pr
   ? `\nПроверяемая версия ${pr.head.sha}.${api(`pulls/${id}`).head.sha === pr.head.sha ? "" : " Ветка уже изменилась. Повторите проверку."} Показаны первые 30 файлов, до 32 000 символов diff.`
   : "";
-const body = `${key}\n**${model}** · [Actions](${run}) · ${count + 1}/5${revision}\n\n${reply.slice(0, 12000)}`;
-gh("issue", "comment", String(id), "--body", body);
+const body = `${key}\n**${model}** · [Actions](${run}) · ${pr ? `${process.env.PR_ATTEMPT}/2` : `${count + 1}/5`}${revision}\n\n${reply.slice(0, 12000)}`;
+gh(pr ? "pr" : "issue", "comment", String(id), "--body", body);

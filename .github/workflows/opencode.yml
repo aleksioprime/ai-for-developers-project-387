@@ -29,7 +29,7 @@ jobs:
       actions: read
       contents: read
       issues: write
-      pull-requests: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@v6
         with:
@@ -50,6 +50,7 @@ jobs:
         timeout-minutes: 6
         run: node automation/issue.mjs
         env:
+          PR_ATTEMPT: ${{ steps.budget.outputs.count }}
           TRIAGE_PROMPT: "Проверь по коду, что уже доступно, задай до трёх вопросов о пределах доработки. Не меняй код."
           GH_TOKEN: ${{ github.token }}
           GITHUB_TRIGGERING_ACTOR: ${{ github.triggering_actor }}
