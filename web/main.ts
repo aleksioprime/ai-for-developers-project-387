@@ -28,9 +28,10 @@ async function catalog(container: HTMLElement) {
     if (!data.length) {
       container.textContent =
         "Пока нет типов встреч. Владелец может добавить их в разделе «Мой календарь».";
-      return;
+    } else {
+      container.replaceChildren(...data.map(card));
     }
-    container.replaceChildren(...data.map(card));
+    return data;
   } catch {
     container.textContent = "Не удалось загрузить каталог. Обновите страницу.";
   }
@@ -50,13 +51,12 @@ function owner(page: HTMLElement) {
  </form>
  <section><h2>Типы встреч</h2><div class="catalog"></div></section>
  </div>`;
-  showUpcoming(page);
   const form = page.querySelector("form");
   const list = page.querySelector<HTMLElement>(".catalog");
   const button = form?.querySelector("button");
   const message = form?.querySelector("output");
   if (!form || !list || !button || !message) return;
-  catalog(list);
+  const refresh = showUpcoming(page, () => catalog(list));
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (button.disabled) return;
@@ -76,7 +76,7 @@ function owner(page: HTMLElement) {
       }
       form.reset();
       message.textContent = `Тип «${data.title}» добавлен`;
-      await catalog(list);
+      await refresh();
     } catch {
       message.textContent = "Не удалось связаться с сервером.";
     } finally {
