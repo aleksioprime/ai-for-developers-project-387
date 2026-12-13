@@ -23,6 +23,7 @@ export function answer(task) {
       writeFileSync(
         config,
         JSON.stringify({
+          instructions: [],
           model,
           small_model: model,
           enabled_providers: ["opencode"],
@@ -51,7 +52,7 @@ export function answer(task) {
           env: { ...env, OPENCODE_CONFIG: config },
           encoding: "utf8",
           killSignal: "SIGKILL",
-          timeout: model.endsWith("big-pickle") ? 160000 : 80000,
+          timeout: model.endsWith("big-pickle") ? 180000 : 75000,
           maxBuffer: 4_000_000,
         },
       );
