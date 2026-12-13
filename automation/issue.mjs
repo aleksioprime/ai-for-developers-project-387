@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { allowance, instruction, validPR } from "./guard.ts";
+import { allowance, instruction, needsTriage, validPR } from "./guard.ts";
 import { answer } from "./model.mjs";
 import { plan } from "./plan.mjs";
 
@@ -11,9 +11,9 @@ const triage =
   event.action === "opened" &&
   event.issue?.user.login === owner &&
   process.env.GITHUB_ACTOR === owner &&
-  !event.issue.labels.some((l) => ["ready-for-agent", "ready-for-human"].includes(l.name));
+  needsTriage(event.issue.labels);
 const command = triage
-  ? `triage ${process.env.TRIAGE_PROMPT}`
+  ? `triage ${process.env.TRIAGE_PROMPT || "Что умеет календарь? Что уточнить перед реализацией?"}`
   : instruction(event, owner, process.env.GITHUB_ACTOR);
 const gh = (...args) => execFileSync("gh", args, { encoding: "utf8", maxBuffer: 4000000 }).trim();
 const id = event.issue?.number ?? event.pull_request?.number;

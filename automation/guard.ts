@@ -39,3 +39,7 @@ export function allowance(comments: Receipt[], id: number, limit = 5) {
   const duplicate = receipts.some((c) => c.body.startsWith(key));
   return { key, duplicate, count: receipts.length, allowed: !duplicate && receipts.length < limit };
 }
+
+export function needsTriage(labels: { name: string }[]) {
+  return !labels.some(({ name }) => name === "ready-for-agent" || name === "ready-for-human");
+}
