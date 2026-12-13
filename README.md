@@ -28,6 +28,8 @@ docker run --rm -p 127.0.0.1:3000:3000 call-calendar
 3. Для «Разбора» исчезают старты 10:00 и 10:30, поскольку оба интервала пересекаются с записью. Начать в 11:00 можно. При одновременной отправке двух пересекающихся заявок проходит только одна.
 4. Владелец открывает список предстоящих встреч и видит имя гостя, тип, день и время звонка.
 
+В продолжении проекта в разделе «Предстоящие звонки» выберите «Тип встречи». Список включает типы без записей. «Обновить» сохраняет выбор, а «Все типы» возвращает полное расписание. Для проверки фильтра запустите эту версию локально. Ссылка на Render выше ведёт на первый проект.
+
 ## Правила времени
 
 - Завтра и ещё 13 календарных дней, ежедневно с 09:00 до 18:00 по Москве.
@@ -84,6 +86,24 @@ OpenCode CLI работает без отдельного GitHub App. Встро
 Отчёт accessibility-report.json доступен в артефактах запуска 14 дней. Первый этап только читает код. Второй сравнивает находки с открытыми задачами по правилу, маршруту и селектору. Идентификатор встречи заменяется на :id. Для первой новой находки OpenCode на тех же бесплатных моделях объясняет влияние и предлагает проверку. Скрипт публикует одну задачу с меткой needs-triage и ссылкой на отчёт. При повторном прогоне с открытой задачей повторная публикация пропускается. Итоги смотрите в Summary.
 
 Решение о доработке остаётся у владельца. Отключить расписание можно через Disable workflow, текущий запуск останавливается отдельно.
+
+### Результаты аудита
+
+[Первый ручной запуск](https://github.com/aleksioprime/ai-for-developers-project-387/actions/runs/49143868970) проверил главную страницу, каталог, страницу владельца и выбор времени на локальной сборке календаря. На странице `/#booking` axe-core нашёл пропуск уровня заголовка. OpenCode объяснил, как он мешает навигации со скринридером, и опубликовал [задачу №2](https://github.com/aleksioprime/ai-for-developers-project-387/issues/2) с предложением исправления.
+
+[Повторный запуск](https://github.com/aleksioprime/ai-for-developers-project-387/actions/runs/49144216770) на том же коммите `babe031` сохранил идентичный JSON. Ключ `axe|heading-order|/#booking|h3` совпал с ключом открытой задачи. Новых задач не появилось. Сравнение отчётов сохранено [в обсуждении](https://github.com/aleksioprime/ai-for-developers-project-387/issues/2#issuecomment-7679117664).
+
+[Проверка после слияния](https://github.com/aleksioprime/ai-for-developers-project-387/actions/runs/49162144547) на `758ce05` показала ту же находку. Для просмотра исходных данных откройте страницу запуска, раздел Artifacts и архив accessibility. Если срок хранения истёк, описание проблемы и способ воспроизведения остаются в задаче. Отчёты и снимки исключены из Git.
+
+### Путь от обращения до слияния
+
+[Обращение №3](https://github.com/aleksioprime/ai-for-developers-project-387/issues/3) связано со [спецификацией №5](https://github.com/aleksioprime/ai-for-developers-project-387/issues/5) и двумя тикетами. После тайм-аута OpenCode спецификацию подготовили локально по to-spec. [OpenCode с to-tickets](https://github.com/aleksioprime/ai-for-developers-project-387/actions/runs/49150279843) создал задачи [№6](https://github.com/aleksioprime/ai-for-developers-project-387/issues/6) и [№7](https://github.com/aleksioprime/ai-for-developers-project-387/issues/7) и задал зависимость. Реализация по implement-spec и исправления выполнялись локально. В [PR №8](https://github.com/aleksioprime/ai-for-developers-project-387/pull/8) сохранены [авторевью](https://github.com/aleksioprime/ai-for-developers-project-387/pull/8#issuecomment-7679092535), [браузерный прогон](https://github.com/aleksioprime/ai-for-developers-project-387/actions/runs/49154796069) и [решение о слиянии](https://github.com/aleksioprime/ai-for-developers-project-387/pull/8#issuecomment-7680100221). После слияния release-please обновил [PR №4](https://github.com/aleksioprime/ai-for-developers-project-387/pull/4).
+
+Оба интерактивных запроса в PR получили ответы в журналах, но публикацию остановила ошибка прав. Для комментариев к PR добавлено право `pull-requests: write`. Обе попытки вошли в бюджет. [Третий запрос](https://github.com/aleksioprime/ai-for-developers-project-387/actions/runs/49151444507) опубликовал `limit_exhausted` без вызова модели.
+
+### Личный вывод
+
+Мне пришлось уточнить поведение фильтра и разбить задачу на два этапа. После этого стало проще проверить каждый сценарий в браузере.
 
 ### Разбор обращений
 
