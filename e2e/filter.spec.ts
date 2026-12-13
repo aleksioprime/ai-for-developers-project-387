@@ -1,5 +1,5 @@
 import { once } from "node:events";
-import { expect, test } from "@playwright/test";
+import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
 import { server } from "../src/server.ts";
 
 test.use({
@@ -18,10 +18,7 @@ test.use({
   },
 });
 
-test("Владелец выбирает один из одноимённых типов и возвращает все звонки", async ({
-  page,
-  request,
-}) => {
+async function openCalendar(page: Page, request: APIRequestContext) {
   async function addType(title: string, duration: number) {
     const response = await request.post("/api/meetings", {
       data: { title, description: "Обсудим задачу", duration },
@@ -46,18 +43,29 @@ test("Владелец выбирает один из одноимённых т�
 
   await page.goto("/#owner");
   const section = page.getByRole("region", { name: "Предстоящие звонки" });
+  const filter = section.getByRole("combobox", { name: "Тип встречи" });
+  const selected = filter.getByRole("option", { selected: true });
+  const refresh = section.getByRole("button", { name: "Обновить" });
   const calls = section.getByRole("listitem");
+  return { long, book, section, filter, selected, refresh, calls };
+}
+
+test("Владелец выбирает один из одноимённых типов и возвращает все звонки", async ({
+  page,
+  request,
+}) => {
+  const { filter, selected, refresh, calls } = await openCalendar(page, request);
+
   const all = [/10:00.*Олег/, /11:00.*Антон/, /12:00.*Ирина/];
   await expect(calls).toHaveText(all);
-  const filter = section.getByRole("combobox", { name: "Тип встречи" });
-  await expect(filter.getByRole("option", { selected: true })).toHaveText("Все типы");
+  await expect(selected).toHaveText("Все типы");
   await expect(filter.getByRole("option")).toHaveText([
     "Все типы",
     "Разбор · 30 мин",
     "Разбор · 60 мин",
     "Знакомство · 15 мин",
   ]);
-  await section.getByRole("button", { name: "Обновить" }).press("Tab");
+  await refresh.press("Tab");
   await expect(filter).toBeFocused();
   await expect(filter).toBeInViewport({ ratio: 1 });
   await filter.selectOption({ label: "Разбор · 30 мин" });
@@ -66,4 +74,70 @@ test("Владелец выбирает один из одноимённых т�
   await expect(calls).toHaveText([/11:00.*Антон/]);
   await filter.selectOption({ label: "Все типы" });
   await expect(calls).toHaveText(all);
+});
+
+test("У типа без записей своё сообщение, можно выбрать другой тип", async ({ page, request }) => {
+  const { section, filter, calls } = await openCalendar(page, request);
+  await filter.selectOption({ label: "Знакомство · 15 мин" });
+  await expect(calls).toHaveCount(0);
+  await expect(section.getByText("Для этого типа встреч пока нет звонков.")).toBeVisible();
+  await filter.selectOption({ label: "Разбор · 60 мин" });
+  await expect(calls).toHaveText([/11:00.*Антон/]);
+});
+
+test("Обновление сохраняет тип и показывает новые записи, перезагрузка возвращает всё", async ({
+  page,
+  request,
+}) => {
+  const { long, book, filter, selected, refresh, calls } = await openCalendar(page, request);
+  await filter.selectOption({ label: "Разбор · 60 мин" });
+  await book(long, "09:00", "Елена");
+  await refresh.click();
+  await expect(calls).toHaveText([/09:00.*Елена/, /11:00.*Антон/]);
+  await expect(selected).toHaveText("Разбор · 60 мин");
+
+  await page.reload();
+  await expect(selected).toHaveText("Все типы");
+  await expect(calls).toHaveText([/09:00.*Елена/, /10:00.*Олег/, /11:00.*Антон/, /12:00.*Ирина/]);
+});
+
+test("При исчезновении выбранного типа из каталога видны все звонки", async ({ page, request }) => {
+  const { long, filter, selected, refresh, calls } = await openCalendar(page, request);
+  await filter.selectOption({ label: "Разбор · 60 мин" });
+  // В API нет удаления типов. Исключаем из ответа сервера только выбранный тип.
+  await page.route(
+    "/api/meetings",
+    async (route) => {
+      const response = await route.fetch();
+      const types: { id: string }[] = await response.json();
+      await route.fulfill({ response, json: types.filter(({ id }) => id !== long) });
+    },
+    { times: 1 },
+  );
+  await refresh.click();
+  await expect(selected).toHaveText("Все типы");
+  await expect(filter.getByRole("option")).toHaveText([
+    "Все типы",
+    "Разбор · 30 мин",
+    "Знакомство · 15 мин",
+  ]);
+  await expect(calls).toHaveText([/10:00.*Олег/, /11:00.*Антон/, /12:00.*Ирина/]);
+});
+
+test("После ошибки можно повторить обновление и сохранить выбранный тип", async ({
+  page,
+  request,
+}) => {
+  const { section, filter, selected, refresh, calls } = await openCalendar(page, request);
+  await filter.selectOption({ label: "Разбор · 60 мин" });
+  await page.route("/api/bookings", (route) => route.abort(), { times: 1 });
+  await refresh.click();
+  await expect(section.getByText("Не удалось загрузить записи. Повторите попытку.")).toBeVisible();
+  await expect(filter).toBeDisabled();
+  await expect(refresh).toBeEnabled();
+
+  await refresh.click();
+  await expect(filter).toBeEnabled();
+  await expect(selected).toHaveText("Разбор · 60 мин");
+  await expect(calls).toHaveText([/11:00.*Антон/]);
 });

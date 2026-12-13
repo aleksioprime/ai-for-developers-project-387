@@ -41,6 +41,10 @@ export function showUpcoming(page: HTMLElement) {
     }
     const selected = filter.value;
     const visible = selected ? calls.filter((call) => call.meetingId === selected) : calls;
+    if (!visible.length) {
+      results.textContent = "Для этого типа встреч пока нет звонков.";
+      return;
+    }
     const list = document.createElement("ol");
     list.append(...visible.map(entry));
     results.replaceChildren(list);
@@ -55,10 +59,12 @@ export function showUpcoming(page: HTMLElement) {
         listMeetings({ throwOnError: true }),
         upcoming({ throwOnError: true }),
       ]);
+      const selected = filter.value;
       filter.replaceChildren(
         new Option("Все типы", ""),
         ...catalog.data.map(
-          ({ title, duration, id }) => new Option(`${title} · ${duration} мин`, id),
+          ({ title, duration, id }) =>
+            new Option(`${title} · ${duration} мин`, id, false, id === selected),
         ),
       );
       calls = bookings.data;
