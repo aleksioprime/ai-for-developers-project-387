@@ -141,3 +141,52 @@ test("После ошибки можно повторить обновление
   await expect(selected).toHaveText("Разбор · 60 мин");
   await expect(calls).toHaveText([/11:00.*Антон/]);
 });
+
+test("Владелец получает каталог один раз, новый тип сразу доступен в фильтре", async ({
+  page,
+  request,
+}) => {
+  let catalogRequests = 0;
+  page.on("request", (req) => {
+    if (req.method() === "GET" && new URL(req.url()).pathname === "/api/meetings") {
+      catalogRequests++;
+    }
+  });
+  const { filter, selected, calls, section } = await openCalendar(page, request);
+  await filter.selectOption({ label: "Разбор · 60 мин" });
+  await expect(page.getByRole("link", { name: /Знакомство/ })).toBeVisible();
+  expect(catalogRequests).toBe(1);
+
+  await page.getByLabel("Название").fill("Консультация");
+  await page.getByLabel("Описание").fill("Подготовим план");
+  await page.getByRole("button", { name: "Добавить тип" }).click();
+  await expect(page.getByRole("link", { name: /Консультация/ })).toBeVisible();
+  await expect(filter.getByRole("option", { name: "Консультация · 30 мин" })).toHaveCount(1);
+  await expect(selected).toHaveText("Разбор · 60 мин");
+  await expect(calls).toHaveText([/11:00.*Антон/]);
+
+  await filter.selectOption({ label: "Консультация · 30 мин" });
+  await expect(section.getByText("Для этого типа встреч пока нет звонков.")).toBeVisible();
+  await section.scrollIntoViewIfNeeded();
+});
+
+test("Типы с одинаковыми названием и длительностью можно различить и выбрать", async ({
+  page,
+  request,
+}) => {
+  const { book, filter, selected, refresh, calls, section } = await openCalendar(page, request);
+  await filter.selectOption({ label: "Разбор · 60 мин" });
+  const response = await request.post("/api/meetings", {
+    data: { title: "Разбор", description: "Другая группа", duration: 60 },
+  });
+  await expect(response).toBeOK();
+  await book((await response.json()).id, "13:00", "Вера");
+
+  await refresh.click();
+  await expect(page.getByRole("link", { name: /Другая группа/ })).toBeVisible();
+  await expect(selected).toHaveText("Разбор · 60 мин №1");
+  await expect(calls).toHaveText([/11:00.*Антон/]);
+  await filter.selectOption({ label: "Разбор · 60 мин №2" });
+  await expect(calls).toHaveText([/13:00.*Вера/]);
+  await section.scrollIntoViewIfNeeded();
+});

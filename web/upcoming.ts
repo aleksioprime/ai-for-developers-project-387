@@ -1,6 +1,6 @@
 import "./upcoming.css";
 import { interval } from "./booking.ts";
-import { type Booking, listMeetings, upcoming } from "./sdk/index.ts";
+import { type Booking, type Meeting, upcoming } from "./sdk/index.ts";
 
 const dateLabel = new Intl.DateTimeFormat("ru-RU", { dateStyle: "long", timeZone: "UTC" });
 
@@ -17,7 +17,25 @@ function entry(call: Booking) {
   return item;
 }
 
-export function showUpcoming(page: HTMLElement) {
+function meetingOptions(catalog: Meeting[], selected: string) {
+  const groups = new Map<string, HTMLOptionElement[]>();
+  const options = catalog.map(({ title, duration, id }) => {
+    const option = new Option(`${title} · ${duration} мин`, id, false, id === selected);
+    const group = groups.get(option.text) ?? [];
+    group.push(option);
+    groups.set(option.text, group);
+    return option;
+  });
+  for (const group of groups.values()) {
+    if (group.length < 2) continue;
+    for (const [index, option] of group.entries()) {
+      option.text += ` №${index + 1}`;
+    }
+  }
+  return options;
+}
+
+export function showUpcoming(page: HTMLElement, loadCatalog: () => Promise<Meeting[] | undefined>) {
   const section = document.createElement("section");
   section.className = "upcoming";
   section.setAttribute("aria-labelledby", "calls-title");
@@ -55,18 +73,9 @@ export function showUpcoming(page: HTMLElement) {
     reload.disabled = true;
     results.textContent = "Загружаем записи…";
     try {
-      const [catalog, bookings] = await Promise.all([
-        listMeetings({ throwOnError: true }),
-        upcoming({ throwOnError: true }),
-      ]);
-      const selected = filter.value;
-      filter.replaceChildren(
-        new Option("Все типы", ""),
-        ...catalog.data.map(
-          ({ title, duration, id }) =>
-            new Option(`${title} · ${duration} мин`, id, false, id === selected),
-        ),
-      );
+      const [catalog, bookings] = await Promise.all([loadCatalog(), upcoming()]);
+      if (!catalog || !bookings.data) throw Error("Нет данных календаря");
+      filter.replaceChildren(new Option("Все типы", ""), ...meetingOptions(catalog, filter.value));
       calls = bookings.data;
       filter.disabled = false;
       render();
@@ -77,6 +86,11 @@ export function showUpcoming(page: HTMLElement) {
     }
   }
   filter.addEventListener("change", render);
-  reload.addEventListener("click", refresh);
-  refresh();
+  let pending = refresh();
+  function queueRefresh() {
+    pending = pending.then(refresh);
+    return pending;
+  }
+  reload.addEventListener("click", queueRefresh);
+  return queueRefresh;
 }
