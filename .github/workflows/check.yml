@@ -8,6 +8,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Record tested revision
+        run: git rev-parse HEAD | tee "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-node@v6
         with:
           node-version-file: .node-version
@@ -15,3 +20,10 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-${{ github.event.pull_request.head.sha || github.sha }}
+          path: playwright-report/
+          if-no-files-found: warn
+          retention-days: 14
