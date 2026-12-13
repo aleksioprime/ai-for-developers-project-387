@@ -49,6 +49,7 @@ export function answer(task) {
         {
           env: { ...env, OPENCODE_CONFIG: config },
           encoding: "utf8",
+          killSignal: "SIGKILL",
           timeout: model.endsWith("big-pickle") ? 160000 : 80000,
           maxBuffer: 4_000_000,
         },
