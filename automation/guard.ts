@@ -43,3 +43,12 @@ export function allowance(comments: Receipt[], id: number, limit = 5) {
 export function needsTriage(labels: { name: string }[]) {
   return !labels.some(({ name }) => name === "ready-for-agent" || name === "ready-for-human");
 }
+
+type Run = { display_title: string; actor: { login: string }; id: number; run_attempt: number };
+export function attempts(runs: Run[], number: number, id: string, owner: string) {
+  const key = `Calendar command PR ${number}`;
+  const matching = runs.filter((r) => r.display_title === key && r.actor.login === owner);
+  if (!matching.some((r) => String(r.id) === id))
+    throw Error("Нет текущего запуска в истории Actions");
+  return matching.reduce((total, r) => total + r.run_attempt, 0);
+}

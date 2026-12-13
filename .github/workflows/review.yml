@@ -1,0 +1,48 @@
+name: Calendar review
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
+permissions: {}
+concurrency:
+  group: calendar-review-${{ github.event.number }}
+  cancel-in-progress: true
+jobs:
+  review:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.pull_request.user.login == github.repository_owner ||
+      github.event.pull_request.user.login == 'github-actions[bot]') &&
+      (github.actor == github.repository_owner || github.actor == 'github-actions[bot]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      issues: read
+      actions: read
+      checks: read
+      statuses: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - run: bash automation/install.sh
+      - name: Review diff with REVIEW.md and linked issues
+        run: node automation/review.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Publish for current head
+        if: hashFiles('review-result.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$(gh pr view "$PR" --json headRefOid --jq .headRefOid)" = "$SHA" ]; then
+            gh pr comment "$PR" --body-file review-result.md
+          fi

@@ -37,7 +37,7 @@ test("Форк и закрытый PR не проходят проверку", (
   assert(!validPR({ ...pr, state: "closed" }, repo.full_name));
 });
 
-import { allowance, needsTriage } from "../automation/guard.ts";
+import { allowance, attempts, needsTriage } from "../automation/guard.ts";
 
 test("Лимит не позволяет повторить команду и не зависит от посторонних комментариев", () => {
   const receipts = Array.from({ length: 5 }, (_, id) => ({
@@ -56,4 +56,23 @@ test("Триаж пропускает подготовленные тикеты 
   for (const name of ["ready-for-agent", "ready-for-human"]) {
     assert.equal(needsTriage([{ name: "enhancement" }, { name }]), false);
   }
+});
+
+test("Лимит PR учитывает отмены и повторные попытки, отделяя обычные комментарии и другие PR", () => {
+  const run = {
+    display_title: "Calendar command PR 8",
+    actor: { login: "owner" },
+    id: 123,
+    run_attempt: 2,
+    conclusion: "cancelled",
+  };
+  const list = [
+    run,
+    { ...run, id: 124, run_attempt: 1 },
+    { ...run, display_title: "Calendar command PR 81" },
+    { ...run, display_title: "Discussion" },
+    { ...run, actor: { login: "guest" } },
+  ];
+  assert.equal(attempts(list, 8, "124", "owner"), 3);
+  assert.throws(() => attempts([], 8, "124", "owner"));
 });

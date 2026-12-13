@@ -12,6 +12,7 @@ export function answer(task) {
     OPENCODE_DISABLE_AUTOUPDATE: "true",
     OPENCODE_DISABLE_DEFAULT_PLUGINS: "true",
   };
+  let timedOut = false;
   const config = join(home, "model.json");
   try {
     for (const model of [
@@ -66,6 +67,7 @@ export function answer(task) {
         .trim();
       if (result.status === 0 && reply && !events.some((e) => e.type === "error"))
         return { model, reply };
+      timedOut ||= result.error?.code === "ETIMEDOUT";
       console.warn(
         model,
         "не дал ответа",
@@ -77,6 +79,7 @@ export function answer(task) {
         result.stderr?.match(/(?:statusCode|status|code)[=: ]+\d{3}/gi)?.slice(-3),
       );
     }
+    if (timedOut) writeFileSync("model-timeout", "");
     throw Error("Нет ответа бесплатных моделей. Проверьте лимит и доступность.");
   } finally {
     rmSync(home, { recursive: true, force: true });
