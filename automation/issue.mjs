@@ -13,7 +13,7 @@ const triage =
   process.env.GITHUB_ACTOR === owner &&
   !event.issue.labels.some((l) => ["ready-for-agent", "ready-for-human"].includes(l.name));
 const command = triage
-  ? "triage Проверь по коду, что уже доступно, и задай до трёх уточняющих вопросов о пределах доработки. Не меняй код."
+  ? `triage ${process.env.TRIAGE_PROMPT}`
   : instruction(event, owner, process.env.GITHUB_ACTOR);
 const gh = (...args) => execFileSync("gh", args, { encoding: "utf8", maxBuffer: 4000000 }).trim();
 const id = event.issue?.number ?? event.pull_request?.number;
@@ -43,7 +43,7 @@ const context = JSON.stringify({
   line: event.comment?.diff_hunk?.slice(-1600),
 });
 const tracker = readFileSync("docs/agents/issue-tracker.md", "utf8").trim().split("\n").at(-1);
-const rules = readFileSync("AGENTS.md", "utf8");
+const rules = readFileSync("AGENTS.md", "utf8").split("## Agent skills")[0];
 const skills = ["to-spec", "to-tickets", "implement-spec"].filter((s) =>
   readFileSync(`.agents/skills/${s}/SKILL.md`, "utf8").includes(`name: ${s}`),
 );
@@ -62,7 +62,12 @@ if (/^to-(spec|tickets) /.test(command) && !issue.pull_request) {
   const contextExtra =
     triage || command.startsWith("triage")
       ? ["web/upcoming.ts", "api/main.tsp"]
-          .map((file) => readFileSync(file, "utf8").slice(0, 1700))
+          .map((file) =>
+            readFileSync(file, "utf8")
+              .split("\n")
+              .filter((l) => /upcoming|results|reload|listMeetings|meetingId|\.title/.test(l))
+              .join("\n"),
+          )
           .join("\n")
       : "";
   response = answer(`${task}\n${contextExtra}`);

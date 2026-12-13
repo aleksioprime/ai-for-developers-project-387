@@ -38,5 +38,6 @@ jobs:
       - run: bash automation/install.sh
       - run: node automation/issue.mjs
         env:
+          TRIAGE_PROMPT: "Проверь по коду, что уже доступно, задай до трёх вопросов о пределах доработки. Не меняй код."
           GH_TOKEN: ${{ github.token }}
           GITHUB_TRIGGERING_ACTOR: ${{ github.triggering_actor }}
