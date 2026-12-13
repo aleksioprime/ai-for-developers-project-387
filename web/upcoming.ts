@@ -1,6 +1,6 @@
 import "./upcoming.css";
 import { interval } from "./booking.ts";
-import { type Booking, upcoming } from "./sdk/index.ts";
+import { type Booking, listMeetings, upcoming } from "./sdk/index.ts";
 
 const dateLabel = new Intl.DateTimeFormat("ru-RU", { dateStyle: "long", timeZone: "UTC" });
 
@@ -25,28 +25,52 @@ export function showUpcoming(page: HTMLElement) {
   const reload = document.createElement("button");
   reload.type = "button";
   reload.textContent = "Обновить";
+  const label = document.createElement("label");
+  label.textContent = "Тип встречи";
+  const filter = document.createElement("select");
+  label.append(filter);
   const results = document.createElement("div");
   results.setAttribute("aria-live", "polite");
-  section.append(reload, results);
+  section.append(reload, label, results);
   page.append(section);
+  let calls: Booking[] = [];
+  function render() {
+    if (!calls.length) {
+      results.textContent = "Предстоящих звонков пока нет.";
+      return;
+    }
+    const selected = filter.value;
+    const visible = selected ? calls.filter((call) => call.meetingId === selected) : calls;
+    const list = document.createElement("ol");
+    list.append(...visible.map(entry));
+    results.replaceChildren(list);
+  }
+
   async function refresh() {
+    filter.disabled = true;
     reload.disabled = true;
     results.textContent = "Загружаем записи…";
     try {
-      const { data } = await upcoming({ throwOnError: true });
-      if (!data.length) {
-        results.textContent = "Предстоящих звонков пока нет.";
-        return;
-      }
-      const list = document.createElement("ol");
-      list.append(...data.map(entry));
-      results.replaceChildren(list);
+      const [catalog, bookings] = await Promise.all([
+        listMeetings({ throwOnError: true }),
+        upcoming({ throwOnError: true }),
+      ]);
+      filter.replaceChildren(
+        new Option("Все типы", ""),
+        ...catalog.data.map(
+          ({ title, duration, id }) => new Option(`${title} · ${duration} мин`, id),
+        ),
+      );
+      calls = bookings.data;
+      filter.disabled = false;
+      render();
     } catch {
       results.textContent = "Не удалось загрузить записи. Повторите попытку.";
     } finally {
       reload.disabled = false;
     }
   }
+  filter.addEventListener("change", render);
   reload.addEventListener("click", refresh);
   refresh();
 }
