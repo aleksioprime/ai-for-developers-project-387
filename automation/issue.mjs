@@ -65,12 +65,33 @@ if (/^to-(spec|tickets) /.test(command) && !issue.pull_request) {
           .map((file) =>
             readFileSync(file, "utf8")
               .split("\n")
-              .filter((l) => /upcoming|results|reload|listMeetings|meetingId|\.title/.test(l))
+              .filter((l) =>
+                /upcoming|results|reload|data.map|listMeetings|meetingId|\.title/.test(l),
+              )
               .join("\n"),
           )
           .join("\n")
       : "";
-  response = answer(`${task}\n${contextExtra}`);
+  try {
+    response = answer(`${task}\n${contextExtra}`);
+  } catch (error) {
+    if (!triage) throw error;
+    const facts = [];
+    if (contextExtra.includes("await upcoming(") && contextExtra.includes("data.map(entry)"))
+      facts.push(
+        "Раздел владельца загружает все предстоящие звонки и выводит список без предварительного отбора.",
+      );
+    if (contextExtra.includes("listMeetings()") && contextExtra.includes("meetingId: string"))
+      facts.push("В контракте доступны каталог типов и идентификатор типа в записи.");
+    response = {
+      model: "Предварительная проверка кода без модели",
+      reply: [
+        error.message,
+        ...facts,
+        "Какой результат ожидается в списке владельца? Что показать при отсутствии записей и что сохранить при обновлении? Для разбора через OpenCode повторите команду /oc triage.",
+      ].join("\n\n"),
+    };
+  }
 }
 const { model, reply } = response;
 const body = `${key}\n**${model}** · [Actions](${run}) · ${count + 1}/5\n\n${reply.slice(0, 12000)}`;

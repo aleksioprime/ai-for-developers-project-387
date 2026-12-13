@@ -32,12 +32,23 @@ export function answer(task) {
       );
       const result = spawnSync(
         "opencode",
-        ["run", "--pure", "--format", "json", "-m", model, task],
+        [
+          "run",
+          "--pure",
+          "--print-logs",
+          "--log-level",
+          "WARN",
+          "--format",
+          "json",
+          "-m",
+          model,
+          task,
+        ],
         {
           cwd: home,
           env: { ...env, OPENCODE_CONFIG: config },
           encoding: "utf8",
-          timeout: 105000,
+          timeout: 80000,
           maxBuffer: 4_000_000,
         },
       );
@@ -60,7 +71,7 @@ export function answer(task) {
         result.error?.code,
         events.find((e) => e.type === "error")?.error?.name,
         events.map((e) => e.type).slice(-8),
-        result.stderr?.slice(-200),
+        result.stderr?.match(/(?:statusCode|status|code)[=: ]+\d{3}/gi)?.slice(-3),
       );
     }
     throw Error("Нет ответа бесплатных моделей. Проверьте лимит и доступность.");
