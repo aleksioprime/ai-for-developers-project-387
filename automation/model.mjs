@@ -17,15 +17,23 @@ export function answer(task) {
     for (const model of ["opencode/deepseek-v4.1-flash-free", "opencode/big-pickle"]) {
       writeFileSync(
         config,
-        JSON.stringify({ model, small_model: model, enabled_providers: ["opencode"] }),
+        JSON.stringify({
+          model,
+          small_model: model,
+          enabled_providers: ["opencode"],
+          permission: { "*": "deny", external_directory: "deny" },
+          share: "disabled",
+          autoupdate: false,
+        }),
       );
       const result = spawnSync(
         "opencode",
         ["run", "--pure", "--format", "json", "-m", model, task],
         {
+          cwd: home,
           env: { ...env, OPENCODE_CONFIG: config },
           encoding: "utf8",
-          timeout: 150000,
+          timeout: 90000,
           maxBuffer: 4_000_000,
         },
       );
@@ -47,7 +55,8 @@ export function answer(task) {
         result.status,
         result.error?.code,
         events.find((e) => e.type === "error")?.error?.name,
-        result.stderr?.slice(-350),
+        events.map((e) => e.type).slice(-8),
+        result.stderr?.slice(-200),
       );
     }
     throw Error("Нет ответа бесплатных моделей. Проверьте лимит и доступность.");
