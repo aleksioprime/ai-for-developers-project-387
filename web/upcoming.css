@@ -1,0 +1,39 @@
+.upcoming {
+  margin-top: 36px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+}
+.upcoming button {
+  font-size: 15px;
+  padding: 8px 14px;
+}
+.upcoming div {
+  width: 100%;
+}
+.upcoming ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.upcoming li {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 16px;
+  align-items: baseline;
+  padding: 18px 0;
+  border-top: 1px solid #d5ddd9;
+  overflow-wrap: anywhere;
+}
+.upcoming time {
+  color: #096755;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 760px) {
+  .upcoming li {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}

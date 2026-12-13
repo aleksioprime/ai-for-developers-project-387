@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: call-calendar-386
+    runtime: docker
+    plan: free
+    numInstances: 1
+    healthCheckPath: /health
+    autoDeployTrigger: off
+    branch: main

@@ -1,0 +1,32 @@
+{
+  "name": "call-calendar",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node src/server.ts",
+    "build": "vite build web --outDir ../dist --emptyOutDir",
+    "lint": "biome check",
+    "test": "node --test tests/*.test.ts",
+    "check": "npm run check:contract && npm run lint && tsc && npm test && npm run build && npm run e2e",
+    "generate": "tsp compile api/main.tsp --config tspconfig.yaml && openapi-ts -i ./api/openapi.json -o web/sdk --no-log-file",
+    "e2e": "playwright test",
+    "check:contract": "npm run generate && git diff --exit-code -- api/openapi.json web/sdk && test -z \"$(git ls-files --others --exclude-standard -- api/openapi.json web/sdk)\""
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@hey-api/openapi-ts": "0.99.0",
+    "@playwright/test": "1.66.0",
+    "@types/node": "24.19.5",
+    "@typespec/compiler": "1.19.0",
+    "@typespec/http": "1.19.0",
+    "@typespec/openapi": "1.19.0",
+    "@typespec/openapi3": "1.19.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.2"
+  },
+  "overrides": {
+    "cross-spawn": "7.1.2",
+    "js-yaml": "4.3.3"
+  }
+}
